@@ -1,3 +1,5 @@
+import { clearAuthSession } from './authApi'
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export interface PaymentDetails {
@@ -40,6 +42,12 @@ export async function bankingRequest<T>(
     ...options,
     headers,
   })
+  if (response.status === 401) {
+    clearAuthSession()
+    window.location.replace('/')
+    throw new Error('Your session has expired. Please sign in again.')
+  }
+
   const data = (await response.json()) as { message?: string } & T
   if (!response.ok) {
     throw new Error(data.message || 'Unable to process this payment.')

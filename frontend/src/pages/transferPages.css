@@ -1,5 +1,6 @@
 .payment-page {
   min-height: 100vh;
+  color-scheme: light;
   background:
     radial-gradient(ellipse at 50% 0, rgba(125, 99, 220, 0.13), transparent 40%),
     #f6f7fb;
@@ -183,18 +184,24 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  background: #fff;
 }
 
 .payment-amount-field > span {
-  color: #8e97a6;
-  font-size: 10px;
+  padding-right: 12px;
+  border-right: 1px solid #e9ebf1;
+  color: #6d54d8;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .payment-amount-field input {
   width: 100%;
+  min-width: 0;
   height: 40px;
   border: 0;
   outline: 0;
+  background: transparent;
   color: #364155;
   font: inherit;
   font-size: 15px;

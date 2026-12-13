@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authRequest, saveAuthSession } from '../authApi'
+import PasswordInput from '../components/PasswordInput'
 import './signupPage.css'
 
 export default function LoginPage() {
@@ -75,12 +76,12 @@ export default function LoginPage() {
 
             <label>
               Password
-              <input
+              <PasswordInput
                 name="password"
-                type="password"
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required
+                visibilityLabel="password"
               />
             </label>
 

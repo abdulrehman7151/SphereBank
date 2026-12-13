@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { bankingRequest, formatPaymentAmount } from '../bankingApi'
 import './dashboardPage.css'
 
 type Action = 'transfer' | 'deposit' | 'pay' | 'card' | 'statement' | 'help' | 'settings' | 'notifications' | null
@@ -9,12 +10,39 @@ type DashboardUser = {
   name?: string
 }
 
-const transactions = [
-  { name: 'Whole Foods Market', category: 'Groceries · Today, 10:42 AM', amount: '-$84.26', icon: 'W', tone: 'green' },
-  { name: 'Salary deposit', category: 'Income · Today, 8:15 AM', amount: '+$3,850.00', icon: '↙', tone: 'purple' },
-  { name: 'Netflix', category: 'Subscriptions · Yesterday', amount: '-$15.99', icon: 'N', tone: 'red' },
-  { name: 'Blue Bottle Coffee', category: 'Dining · Yesterday', amount: '-$12.50', icon: 'B', tone: 'amber' },
-]
+type DashboardAccount = {
+  accountNumber: string | null
+  currency: string | null
+  balance: string | null
+  status: string | null
+  accountType: string | null
+}
+
+type DashboardAccountResponse = {
+  account: DashboardAccount | null
+}
+
+type RecentActivity = {
+  entryId: string
+  transactionType: string
+  status: string
+  createdAt: string
+  entryType: string
+  amount: string | null
+  currency: string | null
+  counterpartyName: string | null
+}
+
+type RecentActivityResponse = {
+  activity: RecentActivity[]
+}
+
+function formatActivityDate(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Date unavailable'
+    : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
 
 const actionDetails: Record<Exclude<Action, null>, { title: string; description: string; button: string }> = {
   transfer: {
@@ -101,8 +129,82 @@ export default function DashboardPage() {
   const [action, setAction] = useState<Action>(null)
   const [notice, setNotice] = useState('')
   const [balanceVisible, setBalanceVisible] = useState(true)
+  const [account, setAccount] = useState<DashboardAccount | null>(null)
+  const [accountLoading, setAccountLoading] = useState(true)
+  const [accountError, setAccountError] = useState('')
+  const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([])
+  const [activityLoading, setActivityLoading] = useState(true)
+  const [activityError, setActivityError] = useState('')
   const user = readUser()
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'there'
+  const hasBalance = Boolean(account && account.balance !== null && account.currency)
+  const balanceText = account && account.balance !== null && account.currency
+    ? formatPaymentAmount(account.balance, account.currency)
+    : accountLoading
+      ? 'Loading…'
+      : account
+        ? 'Unavailable'
+        : accountError
+        ? 'Unavailable'
+        : 'No account'
+  const balanceCaption = account
+    ? hasBalance
+      ? 'Available in your bank account'
+      : 'Balance unavailable'
+    : accountLoading
+      ? 'Loading account details…'
+      : accountError || 'No bank account is available for this profile.'
+  const maskedAccountNumber = account?.accountNumber
+    ? `•••• ${account.accountNumber.slice(-4)}`
+    : 'Not available'
+
+  useEffect(() => {
+    let active = true
+    bankingRequest<DashboardAccountResponse>('my-account')
+      .then((response) => {
+        if (active) setAccount(response.account)
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setAccountError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Unable to load your account balance.',
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setAccountLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    bankingRequest<RecentActivityResponse>('recent-activity')
+      .then((response) => {
+        if (active) setRecentActivity(response.activity)
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setActivityError(
+            requestError instanceof Error
+              ? requestError.message
+              : 'Unable to load recent activity.',
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   function openAction(nextAction: Exclude<Action, null>) {
     setNotice('')
@@ -189,41 +291,45 @@ export default function DashboardPage() {
             <button className="outline-button" onClick={() => openAction('statement')}><Icon name="download" /> Download statement</button>
           </section>
 
-          <div className="demo-banner"><span className="demo-dot" /> Preview mode <span>These figures are sample data and aren&apos;t connected to a live bank account.</span></div>
+          <div className="demo-banner"><span className="demo-dot" /> Account activity is live <span>Spending insights are sample data.</span></div>
 
           <section className="overview-grid" aria-label="Account overview">
             <article className="balance-card">
               <div className="balance-card-top">
-                <span className="balance-label">Total balance <span className="balance-currency">USD</span></span>
+                <span className="balance-label">Current balance <span className="balance-currency">{account?.currency || '---'}</span></span>
                 <button className="balance-eye" aria-label={balanceVisible ? 'Hide balance' : 'Show balance'} onClick={() => setBalanceVisible(!balanceVisible)}><Icon name="eye" /></button>
               </div>
-              <p className="balance-amount">{balanceVisible ? '$24,680.50' : '••••••••'}</p>
-              <p className="balance-change"><span>↗ 2.4%</span> <span>vs. last month</span></p>
+              <p className="balance-amount" aria-live="polite">{balanceVisible ? balanceText : '••••••••'}</p>
+              <p className="balance-caption">{balanceCaption}</p>
               <div className="balance-separator" />
               <div className="balance-card-bottom">
-                <div><small>Monthly income</small><strong>$5,240.00</strong></div>
-                <div><small>Monthly spending</small><strong>$2,180.42</strong></div>
-                <div className="balance-mini-chart" aria-label="Balance trend">
-                  {[24, 35, 29, 48, 37, 61, 52, 73, 56, 83, 68, 96].map((height, index) => <span key={index} style={{ height: `${height}%` }} />)}
-                </div>
+                <div><small>Account status</small><strong>{account?.status || (accountLoading ? 'Loading…' : 'Unavailable')}</strong></div>
+                <div><small>Account number</small><strong>{maskedAccountNumber}</strong></div>
               </div>
             </article>
 
             <article className="account-card" id="accounts">
               <div className="section-heading">
-                <div><h2>My accounts</h2><p>Manage your money in one place</p></div>
+                <div><h2>My account</h2><p>Your bank account details</p></div>
                 <button className="more-button" aria-label="Open my account" onClick={() => navigate('/my-account')}>···</button>
               </div>
-              <div className="account-row">
-                <div className="account-icon checking"><Icon name="wallet" /></div>
-                <div className="account-details"><strong>Everyday Checking</strong><small>••••  4832 · Primary</small></div>
-                <div className="account-balance"><strong>$18,450.25</strong><small>Available</small></div>
-              </div>
-              <div className="account-row">
-                <div className="account-icon savings"><Icon name="grid" /></div>
-                <div className="account-details"><strong>Growth Savings</strong><small>••••  9021 · Savings</small></div>
-                <div className="account-balance"><strong>$6,230.25</strong><small>Available</small></div>
-              </div>
+              {account ? (
+                <div className="account-row">
+                  <div className="account-icon checking"><Icon name="wallet" /></div>
+                  <div className="account-details">
+                    <strong>{account.accountType || 'Bank account'}</strong>
+                    <small>{maskedAccountNumber} · {account.status || 'Status unavailable'}</small>
+                  </div>
+                  <div className="account-balance">
+                    <strong>{account.balance !== null && account.currency ? formatPaymentAmount(account.balance, account.currency) : 'Unavailable'}</strong>
+                    <small>Current balance</small>
+                  </div>
+                </div>
+              ) : (
+                <p className="account-empty" role={accountError ? 'alert' : 'status'}>
+                  {accountLoading ? 'Loading account details…' : accountError || 'No bank account is available for this profile.'}
+                </p>
+              )}
               <button className="account-link" onClick={() => navigate('/my-account')}>View account details <Icon name="chevron" /></button>
             </article>
           </section>
@@ -245,13 +351,36 @@ export default function DashboardPage() {
                 <button className="text-button" onClick={() => jumpTo('activity')}>View all <Icon name="chevron" /></button>
               </div>
               <div className="transaction-list">
-                {transactions.map((transaction) => (
-                  <div className="transaction-row" key={transaction.name}>
-                    <span className={`transaction-icon ${transaction.tone}`}>{transaction.icon}</span>
-                    <span className="transaction-info"><strong>{transaction.name}</strong><small>{transaction.category}</small></span>
-                    <strong className={`transaction-amount${transaction.amount.startsWith('+') ? ' positive' : ''}`}>{transaction.amount}</strong>
-                  </div>
-                ))}
+                {activityLoading ? (
+                  <p className="activity-message" role="status">Loading recent activity…</p>
+                ) : activityError ? (
+                  <p className="activity-message error" role="alert">{activityError}</p>
+                ) : recentActivity.length === 0 ? (
+                  <p className="activity-message" role="status">No account activity yet.</p>
+                ) : recentActivity.map((item) => {
+                  const incoming = item.entryType.toUpperCase() === 'CREDIT'
+                  const title = item.counterpartyName
+                    ? `${incoming ? 'Received from' : 'Sent to'} ${item.counterpartyName}`
+                    : item.transactionType.replaceAll('_', ' ')
+                  const formattedAmount = item.amount !== null && item.currency
+                    ? formatPaymentAmount(item.amount, item.currency)
+                    : 'Amount unavailable'
+
+                  return (
+                    <div className="transaction-row" key={item.entryId}>
+                      <span className={`transaction-icon ${incoming ? 'incoming' : 'outgoing'}`}>
+                        {incoming ? '+' : '−'}
+                      </span>
+                      <span className="transaction-info">
+                        <strong>{title}</strong>
+                        <small>{formatActivityDate(item.createdAt)} · {item.status}</small>
+                      </span>
+                      <strong className={`transaction-amount ${incoming ? 'positive' : 'negative'}`}>
+                        {incoming ? '+' : '−'}{formattedAmount}
+                      </strong>
+                    </div>
+                  )
+                })}
               </div>
             </article>
 

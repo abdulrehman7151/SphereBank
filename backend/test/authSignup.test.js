@@ -19,7 +19,6 @@ const connection = {
     query: async (sql, values) => {
         statements.push({ sql, values });
         if (sql.includes("INSERT INTO users")) return [{ insertId: "42" }, []];
-        if (sql.includes("INSERT INTO customers")) return [{ insertId: "24" }, []];
         if (sql.includes("INSERT INTO accounts")) {
             if (failAccountCreation) throw new Error("Account insert failed");
             return [{ insertId: "88" }, []];
@@ -82,9 +81,9 @@ test("signup uses the normalized phone as the new account number", async () => {
 
     assert.equal(res.statusCode, 201);
     assert.equal(res.body.user.phoneNumber, "+923001234567");
-    assert.equal(statements.length, 3);
+    assert.equal(statements.length, 2);
     assert.equal(statements[0].values[3], "+923001234567");
-    assert.deepEqual(statements[2].values, ["+923001234567", "24"]);
+    assert.deepEqual(statements[1].values, ["+923001234567", "42"]);
     assert.equal(committed, true);
     assert.equal(rolledBack, false);
 });
@@ -111,7 +110,7 @@ test("signup rejects malformed phone numbers before opening a transaction", asyn
     assert.equal(connectionRequested, false);
 });
 
-test("signup rolls back user and customer when account creation fails", async () => {
+test("signup rolls back the user when account creation fails", async () => {
     statements.length = 0;
     committed = false;
     rolledBack = false;

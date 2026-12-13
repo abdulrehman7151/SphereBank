@@ -9,7 +9,7 @@ const bankingQueries = {
                 u.role,
                 u.status AS userStatus,
                 u.created_at AS userCreatedAt,
-                c.kyc_status AS kycStatus,
+                u.kyc_status AS kycStatus,
                 a.account_id AS accountId,
                 a.account_number AS accountNumber,
                 a.currency,
@@ -21,13 +21,40 @@ const bankingQueries = {
                 b.branch_name AS branchName,
                 b.address AS branchAddress
          FROM users u
-         LEFT JOIN customers c ON c.user_id = u.user_id
-         LEFT JOIN accounts a ON a.customer_id = c.customer_id
+         LEFT JOIN accounts a ON a.user_id = u.user_id
          LEFT JOIN account_types at ON at.account_type_id = a.account_type_id
          LEFT JOIN branches b ON b.branch_id = a.branch_id
          WHERE u.user_id = ?
          ORDER BY a.account_id
          LIMIT 2`,
+
+    getRecentActivity: (executor, userId) =>
+        executor.query(
+            `SELECT te.entry_id AS entryId,
+                    tx.reference_number AS referenceNumber,
+                    tx.transaction_type AS transactionType,
+                    tx.status,
+                    tx.created_at AS createdAt,
+                    te.entry_type AS entryType,
+                    COALESCE(te.amount, tx.total_amount) AS amount,
+                    tx.currency,
+                    counterparty.name AS counterpartyName
+             FROM transaction_entries te
+             JOIN accounts a ON a.account_id = te.account_id
+             JOIN transactions tx
+               ON tx.transaction_id = te.transaction_id
+             LEFT JOIN transaction_entries other_entry
+               ON other_entry.transaction_id = te.transaction_id
+              AND other_entry.entry_id <> te.entry_id
+             LEFT JOIN accounts other_account
+               ON other_account.account_id = other_entry.account_id
+             LEFT JOIN users counterparty
+               ON counterparty.user_id = other_account.user_id
+             WHERE a.user_id = ?
+             ORDER BY tx.created_at DESC, te.entry_id DESC
+             LIMIT 8`,
+            [userId]
+        ),
 
     getActiveAccountForUser: (executor, userId) =>
         executor.query(
@@ -39,17 +66,11 @@ const bankingQueries = {
                     u.user_id AS userId,
                     u.name AS accountHolder,
                     u.status AS userStatus,
-                    at.type_name AS accountType,
-                    NOT EXISTS (
-                        SELECT 1
-                        FROM account_restrictions ar
-                        WHERE ar.account_id = a.account_id
-                    ) AS unrestricted
+                    at.type_name AS accountType
              FROM accounts a
-             JOIN customers c ON c.customer_id = a.customer_id
-             JOIN users u ON u.user_id = c.user_id
+             JOIN users u ON u.user_id = a.user_id
              LEFT JOIN account_types at ON at.account_type_id = a.account_type_id
-             WHERE c.user_id = ?
+             WHERE a.user_id = ?
                AND UPPER(a.status) = 'ACTIVE'
                AND UPPER(u.status) = 'ACTIVE'
              ORDER BY a.account_id
@@ -67,15 +88,9 @@ const bankingQueries = {
                     u.user_id AS userId,
                     u.name AS accountHolder,
                     u.status AS userStatus,
-                    at.type_name AS accountType,
-                    NOT EXISTS (
-                        SELECT 1
-                        FROM account_restrictions ar
-                        WHERE ar.account_id = a.account_id
-                    ) AS unrestricted
+                    at.type_name AS accountType
              FROM accounts a
-             JOIN customers c ON c.customer_id = a.customer_id
-             JOIN users u ON u.user_id = c.user_id
+             JOIN users u ON u.user_id = a.user_id
              LEFT JOIN account_types at ON at.account_type_id = a.account_type_id
              WHERE a.account_number = ?
              LIMIT 1`,
@@ -89,18 +104,12 @@ const bankingQueries = {
                     a.currency,
                     a.current_balance AS balance,
                     a.status,
-                    c.user_id AS userId,
+                    a.user_id AS userId,
                     u.name AS accountHolder,
                     u.status AS userStatus,
-                    at.type_name AS accountType,
-                    NOT EXISTS (
-                        SELECT 1
-                        FROM account_restrictions ar
-                        WHERE ar.account_id = a.account_id
-                    ) AS unrestricted
+                    at.type_name AS accountType
              FROM accounts a
-             JOIN customers c ON c.customer_id = a.customer_id
-             JOIN users u ON u.user_id = c.user_id
+             JOIN users u ON u.user_id = a.user_id
              LEFT JOIN account_types at ON at.account_type_id = a.account_type_id
              WHERE a.account_id IN (?, ?)
              ORDER BY a.account_id

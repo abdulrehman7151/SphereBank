@@ -82,7 +82,7 @@ export default function TransferPage() {
             <label>
               Amount
               <div className="payment-amount-field">
-                <span>Amount</span>
+                <span aria-hidden="true">PKR</span>
                 <input
                   type="number"
                   name="amount"
@@ -92,6 +92,7 @@ export default function TransferPage() {
                   max="999999999.99"
                   step="0.01"
                   placeholder="0.00"
+                  aria-label="Amount in PKR"
                   required
                 />
               </div>

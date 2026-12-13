@@ -11,9 +11,13 @@ CREATE TABLE IF NOT EXISTS roles (
 CREATE TABLE IF NOT EXISTS users (
     user_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(150) NOT NULL,
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
     father_name VARCHAR(150) NOT NULL,
     email VARCHAR(191) NOT NULL UNIQUE,
     phone_number VARCHAR(30) UNIQUE,
+    national_id VARCHAR(100),
+    kyc_status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
     password_hash VARCHAR(255) NOT NULL,
     gender VARCHAR(30) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'user',
@@ -62,23 +66,13 @@ CREATE TABLE IF NOT EXISTS employees (
     FOREIGN KEY (branch_id) REFERENCES branches(branch_id)
 );
 
-CREATE TABLE IF NOT EXISTS customers (
-    customer_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id BIGINT UNIQUE,
-    first_name VARCHAR(100),
-    last_name VARCHAR(100),
-    national_id VARCHAR(100),
-    kyc_status VARCHAR(50),
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
-);
-
 CREATE TABLE IF NOT EXISTS beneficiaries (
     beneficiary_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    customer_id BIGINT,
+    user_id BIGINT,
     beneficiary_account_id BIGINT,
     nickname VARCHAR(100),
     created_at DATETIME,
-    FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
 CREATE TABLE IF NOT EXISTS account_types (
@@ -92,25 +86,16 @@ CREATE TABLE IF NOT EXISTS account_types (
 CREATE TABLE IF NOT EXISTS accounts (
     account_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     account_number VARCHAR(50) UNIQUE,
-    customer_id BIGINT UNIQUE,
+    user_id BIGINT UNIQUE,
     branch_id INT,
     account_type_id INT,
     currency CHAR(3),
     current_balance DECIMAL(18, 2),
     status VARCHAR(50),
     opened_at DATETIME,
-    FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
     FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
     FOREIGN KEY (account_type_id) REFERENCES account_types(account_type_id)
-);
-
-CREATE TABLE IF NOT EXISTS account_restrictions (
-    restriction_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    account_id BIGINT,
-    restriction_type VARCHAR(100),
-    reason VARCHAR(255),
-    applied_at DATETIME,
-    FOREIGN KEY (account_id) REFERENCES accounts(account_id)
 );
 
 CREATE TABLE IF NOT EXISTS transactions (
@@ -150,13 +135,13 @@ CREATE TABLE IF NOT EXISTS scheduled_payments (
 
 CREATE TABLE IF NOT EXISTS loans (
     loan_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    customer_id BIGINT,
+    user_id BIGINT,
     approved_by_employee_id BIGINT,
     loan_type VARCHAR(100),
     principal_amount DECIMAL(18, 2),
     term_months INT,
     status VARCHAR(50),
-    FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
     FOREIGN KEY (approved_by_employee_id) REFERENCES employees(employee_id)
 );
 
@@ -174,11 +159,11 @@ CREATE TABLE IF NOT EXISTS loan_repayments (
 CREATE TABLE IF NOT EXISTS disputes (
     dispute_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     transaction_id BIGINT,
-    customer_id BIGINT,
+    user_id BIGINT,
     reason_category VARCHAR(100),
     description TEXT,
     status VARCHAR(50),
     created_at DATETIME,
     FOREIGN KEY (transaction_id) REFERENCES transactions(transaction_id),
-    FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
 );

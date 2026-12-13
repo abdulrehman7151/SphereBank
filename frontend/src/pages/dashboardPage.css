@@ -519,6 +519,13 @@
   font-size: 10px;
 }
 
+.balance-caption {
+  margin: 3px 0 0;
+  color: #c2bdd4;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
 .balance-change span:first-child {
   color: #8fe0bc;
   font-weight: 650;
@@ -660,6 +667,17 @@
 .account-balance {
   margin-left: auto;
   text-align: right;
+}
+
+.account-empty {
+  margin-top: 21px;
+  padding: 11px 12px;
+  border: 1px solid #eceef3;
+  border-radius: 7px;
+  color: #8c95a4;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .account-link,
@@ -851,6 +869,29 @@
   color: #cc8e43;
 }
 
+.transaction-icon.incoming {
+  background: #e8f6ee;
+  color: #339a69;
+  font-size: 16px;
+}
+
+.transaction-icon.outgoing {
+  background: #fff0ef;
+  color: #db5d5a;
+  font-size: 16px;
+}
+
+.activity-message {
+  margin: 20px 0 0;
+  color: #8c95a4;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.activity-message.error {
+  color: #a64250;
+}
+
 .transaction-info {
   display: grid;
   min-width: 0;
@@ -881,6 +922,10 @@
 
 .transaction-amount.positive {
   color: #37a679;
+}
+
+.transaction-amount.negative {
+  color: #db5d5a;
 }
 
 .period-button {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authRequest, saveAuthSession } from '../authApi'
+import PasswordInput from '../components/PasswordInput'
 import './signupPage.css'
 
 export default function SignupPage() {
@@ -137,24 +138,24 @@ export default function SignupPage() {
             <div className="signup-field-row">
               <label>
                 Password
-                <input
+                <PasswordInput
                   name="password"
-                  type="password"
                   placeholder="Create a password"
                   autoComplete="new-password"
                   minLength={8}
                   required
+                  visibilityLabel="password"
                 />
               </label>
               <label>
                 Confirm password
-                <input
+                <PasswordInput
                   name="confirmPassword"
-                  type="password"
                   placeholder="Enter it again"
                   autoComplete="new-password"
                   minLength={8}
                   required
+                  visibilityLabel="confirm password"
                 />
               </label>
             </div>

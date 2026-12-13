@@ -70,13 +70,9 @@ async function signup(req, res) {
             passwordHash,
             gender
         );
-        const [customerResult] = await authQueries.createCustomer(
-            connection,
-            userResult.insertId
-        );
         await authQueries.createAccount(
             connection,
-            customerResult.insertId,
+            userResult.insertId,
             normalizedPhoneNumber
         );
 

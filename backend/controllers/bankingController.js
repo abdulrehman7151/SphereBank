@@ -34,8 +34,7 @@ function accountIsTransferable(account) {
         typeof account.accountNumber === "string" &&
         account.accountNumber.length > 0 &&
         /^[A-Z]{3}$/.test(String(account.currency)) &&
-        validBalance(account.balance) &&
-        [true, 1, "1"].includes(account.unrestricted)
+        validBalance(account.balance)
     );
 }
 
@@ -135,6 +134,22 @@ async function getMyAccount(req, res) {
     } catch (error) {
         console.error("Unable to load account profile:", error.message);
         return res.status(500).json({ message: "Unable to load your account details." });
+    }
+}
+
+async function getRecentActivity(req, res) {
+    try {
+        const [rows] = await bankingQueries.getRecentActivity(db, req.user.userId);
+        return res.json({
+            activity: rows.map((row) => ({
+                ...row,
+                entryId: String(row.entryId),
+                amount: row.amount === null ? null : String(row.amount)
+            }))
+        });
+    } catch (error) {
+        console.error("Unable to load recent activity:", error.message);
+        return res.status(500).json({ message: "Unable to load recent account activity." });
     }
 }
 
@@ -328,4 +343,10 @@ async function sendTransfer(req, res) {
     }
 }
 
-module.exports = { getMyAccount, previewTransfer, sendTransfer, parseAmount };
+module.exports = {
+    getMyAccount,
+    getRecentActivity,
+    previewTransfer,
+    sendTransfer,
+    parseAmount
+};

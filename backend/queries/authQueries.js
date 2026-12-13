@@ -9,19 +9,12 @@ const authQueries = {
             [name, fatherName, email, phoneNumber, passwordHash, gender]
         ),
 
-    createCustomer: (connection, userId) =>
-        connection.query(
-            `INSERT INTO customers (user_id, kyc_status)
-             VALUES (?, 'PENDING')`,
-            [userId]
-        ),
-
-    createAccount: (connection, customerId, accountNumber) =>
+    createAccount: (connection, userId, accountNumber) =>
         connection.query(
             `INSERT INTO accounts
-             (account_number, customer_id, currency, current_balance, status, opened_at)
+             (account_number, user_id, currency, current_balance, status, opened_at)
              VALUES (?, ?, 'PKR', 0.00, 'ACTIVE', CURRENT_TIMESTAMP)`,
-            [accountNumber, customerId]
+            [accountNumber, userId]
         ),
 
     getUserByEmail: (email) =>

@@ -18,3 +18,8 @@ export function saveAuthSession(token: string, user: object) {
   localStorage.setItem('banksphere_token', token)
   localStorage.setItem('banksphere_user', JSON.stringify(user))
 }
+
+export function clearAuthSession() {
+  localStorage.removeItem('banksphere_token')
+  localStorage.removeItem('banksphere_user')
+}

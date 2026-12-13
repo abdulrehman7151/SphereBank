@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { clearAuthSession } from './authApi'
 import ConfirmPaymentPage from './pages/ConfirmPaymentPage'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/loginPage'
@@ -9,7 +10,71 @@ import TransferPage from './pages/TransferPage'
 
 function ProtectedPage({ children }: { children: ReactNode }) {
   const token = localStorage.getItem('banksphere_token')
-  return token ? children : <Navigate to="/" replace />
+  if (!token) return <Navigate to="/" replace />
+
+  const expiresAt = getTokenExpiration(token)
+  if (expiresAt === null) return <ExpiredSessionRedirect />
+
+  return <SessionExpiryRedirect expiresAt={expiresAt}>{children}</SessionExpiryRedirect>
+}
+
+function getTokenExpiration(token: string): number | null {
+  try {
+    const encodedPayload = token.split('.')[1]
+    if (!encodedPayload) return null
+
+    const base64 = encodedPayload.replace(/-/g, '+').replace(/_/g, '/')
+    const paddedBase64 = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
+    const payload = JSON.parse(window.atob(paddedBase64)) as { exp?: unknown }
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
+function ExpiredSessionRedirect() {
+  useEffect(() => {
+    clearAuthSession()
+  }, [])
+
+  return <Navigate to="/" replace />
+}
+
+function SessionExpiryRedirect({
+  expiresAt,
+  children,
+}: {
+  expiresAt: number
+  children: ReactNode
+}) {
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const expireSession = () => {
+      clearAuthSession()
+      navigate('/', { replace: true })
+    }
+    const checkExpiration = () => {
+      if (Date.now() >= expiresAt) expireSession()
+    }
+    const remainingTime = expiresAt - Date.now()
+    if (remainingTime <= 0) {
+      expireSession()
+      return
+    }
+
+    const timeout = window.setTimeout(expireSession, remainingTime)
+
+    window.addEventListener('focus', checkExpiration)
+    document.addEventListener('visibilitychange', checkExpiration)
+    return () => {
+      window.clearTimeout(timeout)
+      window.removeEventListener('focus', checkExpiration)
+      document.removeEventListener('visibilitychange', checkExpiration)
+    }
+  }, [expiresAt, navigate])
+
+  return children
 }
 
 function App() {

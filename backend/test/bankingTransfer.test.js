@@ -23,6 +23,7 @@ require.cache[dbPath] = {
 
 const {
     getMyAccount,
+    getRecentActivity,
     previewTransfer,
     sendTransfer
 } = require("../controllers/bankingController");
@@ -51,8 +52,7 @@ const sender = {
     userId: "1",
     accountHolder: "Sender Person",
     userStatus: "ACTIVE",
-    accountType: "Checking",
-    unrestricted: 1
+    accountType: "Checking"
 };
 
 const recipient = {
@@ -64,13 +64,12 @@ const recipient = {
     userId: "2",
     accountHolder: "Recipient Person",
     userStatus: "ACTIVE",
-    accountType: "Checking",
-    unrestricted: 1
+    accountType: "Checking"
 };
 
 function configureTransferQueries({ recipientFound = true, entries = [] } = {}) {
     queryHandler = async (sql, values) => {
-        if (sql.includes("WHERE c.user_id = ?")) return [[sender], []];
+        if (sql.includes("WHERE a.user_id = ?")) return [[sender], []];
         if (sql.includes("WHERE a.account_number = ?")) {
             return [recipientFound ? [recipient] : [], []];
         }
@@ -125,6 +124,35 @@ test("my-account returns the authenticated user's profile and linked account", a
     assert.equal(res.body.profile.name, "Account Holder");
     assert.equal(res.body.account.accountNumber, "BS-ACCOUNT-0088");
     assert.equal(res.body.account.balance, "1250.00");
+});
+
+test("recent activity returns ledger rows for the authenticated user", async () => {
+    const activityRow = {
+        entryId: 51,
+        referenceNumber: "BS-REFERENCE-51",
+        transactionType: "TRANSFER",
+        status: "COMPLETED",
+        createdAt: new Date("2026-12-13T12:00:00.000Z"),
+        entryType: "DEBIT",
+        amount: "20.00",
+        currency: "PKR",
+        counterpartyName: "Recipient Person"
+    };
+    queryHandler = async (sql, values) => {
+        assert.match(sql, /FROM transaction_entries te/);
+        assert.match(sql, /WHERE a\.user_id = \?/);
+        assert.deepEqual(values, ["42"]);
+        return [[activityRow], []];
+    };
+    const res = response();
+
+    await getRecentActivity({ user: { userId: "42" } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.activity.length, 1);
+    assert.equal(res.body.activity[0].entryId, "51");
+    assert.equal(res.body.activity[0].amount, "20.00");
+    assert.equal(res.body.activity[0].counterpartyName, "Recipient Person");
 });
 
 test("preview reports a clear not-found error for unknown account numbers", async () => {

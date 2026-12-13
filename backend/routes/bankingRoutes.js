@@ -1,0 +1,16 @@
+const express = require("express");
+const authenticate = require("../middleware/authMiddleware");
+const {
+    getMyAccount,
+    previewTransfer,
+    sendTransfer
+} = require("../controllers/bankingController");
+
+const router = express.Router();
+
+router.use(authenticate);
+router.get("/my-account", getMyAccount);
+router.post("/transfer-preview", previewTransfer);
+router.post("/transfers", sendTransfer);
+
+module.exports = router;

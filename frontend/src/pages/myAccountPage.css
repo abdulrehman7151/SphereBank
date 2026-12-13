@@ -1,0 +1,334 @@
+.my-account-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 75% -8%, rgba(119, 96, 211, 0.1), transparent 35%),
+    #f7f8fb;
+  color: #263145;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.my-account-page * {
+  box-sizing: border-box;
+}
+
+.my-account-header {
+  display: flex;
+  height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(22px, calc((100vw - 1060px) / 2));
+  border-bottom: 1px solid #e9ebf1;
+  background: #fff;
+}
+
+.my-account-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #273146;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+  text-decoration: none;
+}
+
+.my-account-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 9px;
+  background: #6d54d8;
+  color: #fff;
+  font-family: Georgia, serif;
+  font-size: 19px;
+}
+
+.my-account-header nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.my-account-header nav a {
+  padding: 23px 0 21px;
+  border-bottom: 2px solid transparent;
+  color: #818a9a;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.my-account-header nav a:hover,
+.my-account-header nav a.selected {
+  border-bottom-color: #7058d5;
+  color: #654bd2;
+}
+
+.my-account-content {
+  width: min(100%, 950px);
+  margin: 0 auto;
+  padding: 39px 24px 60px;
+}
+
+.my-account-eyebrow {
+  margin: 0 0 5px;
+  color: #9199a8;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+}
+
+.my-account-content > h1 {
+  margin: 0;
+  color: #273146;
+  font-size: 29px;
+  font-weight: 680;
+  letter-spacing: -0.9px;
+}
+
+.my-account-lede {
+  margin: 6px 0 23px;
+  color: #8b94a3;
+  font-size: 11px;
+}
+
+.my-account-profile-card,
+.my-bank-account-card {
+  margin-bottom: 16px;
+  padding: 22px 24px;
+  border: 1px solid #e9ebf1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(37, 47, 68, 0.03);
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid #eff0f4;
+}
+
+.profile-initials {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #eeeaff;
+  color: #6d54d8;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.profile-summary h2,
+.my-bank-account-heading h2 {
+  margin: 0;
+  color: #2e384c;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.profile-summary .my-account-eyebrow {
+  font-size: 8px;
+}
+
+.profile-summary > div > p:last-child {
+  margin: 3px 0 0;
+  color: #8c95a4;
+  font-size: 10px;
+}
+
+.profile-status,
+.bank-account-status {
+  margin-left: auto;
+  padding: 5px 9px;
+  border-radius: 30px;
+  background: #f0f1f5;
+  color: #788293;
+  font-size: 9px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.profile-status.active,
+.bank-account-status.active {
+  background: #e9f7f0;
+  color: #328b67;
+}
+
+.my-account-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 6px;
+}
+
+.my-account-section-heading h2 {
+  margin: 0;
+  color: #364054;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.my-account-section-heading > span {
+  color: #9ba2af;
+  font-size: 9px;
+}
+
+.my-account-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.my-account-detail-grid > div {
+  position: relative;
+  display: grid;
+  min-height: 56px;
+  align-content: center;
+  gap: 3px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f1f4;
+}
+
+.my-account-detail-grid > div > span {
+  color: #929baa;
+  font-size: 9px;
+}
+
+.my-account-detail-grid > div > strong {
+  overflow-wrap: anywhere;
+  color: #424d60;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.my-bank-account-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.my-bank-account-heading .my-account-eyebrow {
+  margin-bottom: 4px;
+}
+
+.my-bank-balance {
+  display: grid;
+  gap: 4px;
+  margin: 19px 0 17px;
+  padding: 17px 18px;
+  border: 1px solid #e9e5f7;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #f8f6ff, #fff);
+}
+
+.my-bank-balance > span {
+  color: #838d9c;
+  font-size: 10px;
+}
+
+.my-bank-balance > strong {
+  color: #2d364a;
+  font-size: clamp(24px, 5vw, 32px);
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+
+.account-number-detail > strong {
+  padding-right: 55px;
+}
+
+.account-number-detail > button {
+  position: absolute;
+  right: 0;
+  bottom: 13px;
+  padding: 3px 5px;
+  border: 0;
+  background: #fff;
+  color: #6d54d8;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.branch-address {
+  grid-column: 1 / -1;
+}
+
+.account-copy-message {
+  margin: 11px 0 0;
+  color: #398665;
+  font-size: 10px;
+}
+
+.my-account-notice {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #e7e2fb;
+  border-radius: 8px;
+  background: #f7f5ff;
+  color: #6e638e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.my-account-notice.error {
+  border-color: #f0d4d8;
+  background: #fff6f7;
+  color: #a64250;
+}
+
+@media (max-width: 600px) {
+  .my-account-header {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 10px 16px 0;
+  }
+
+  .my-account-header nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .my-account-header nav a {
+    padding: 12px 0 9px;
+  }
+
+  .my-account-content {
+    padding: 29px 14px 40px;
+  }
+
+  .my-account-profile-card,
+  .my-bank-account-card {
+    padding: 18px 15px;
+  }
+
+  .my-account-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .branch-address {
+    grid-column: auto;
+  }
+
+  .profile-summary {
+    align-items: flex-start;
+  }
+
+  .profile-status {
+    padding: 4px 7px;
+    font-size: 8px;
+  }
+}

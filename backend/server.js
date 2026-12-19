@@ -6,6 +6,7 @@ const db = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const bankingRoutes = require("./routes/bankingRoutes");
 const operationsRoutes = require("./routes/operationsRoutes");
+const employeeRoutes = require("./routes/employeeRoutes");
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/banking", bankingRoutes);
 app.use("/api/ops-console", operationsRoutes);
+app.use("/api/employee", employeeRoutes);
 
 // Test route
 app.get("/", (req, res) => {

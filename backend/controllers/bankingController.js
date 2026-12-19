@@ -2,6 +2,17 @@ const { randomBytes } = require("crypto");
 const db = require("../config/db");
 const bankingQueries = require("../queries/bankingQueries");
 
+async function findRecipient(executor, accountNumber) {
+    const [recipients] = await bankingQueries.getRecipientByAccountNumber(
+        executor,
+        accountNumber
+    );
+    if (recipients.length > 1) {
+        return { error: "More than one account matches this mobile number. Contact support." };
+    }
+    return { recipient: recipients[0] };
+}
+
 function parseAmount(amount) {
     if (typeof amount !== "string" && typeof amount !== "number") return null;
 
@@ -73,13 +84,11 @@ function transferDetails(sender, recipient, amountCents) {
     return {
         from: {
             name: sender.accountHolder,
-            accountNumber: sender.accountNumber,
-            accountType: sender.accountType || "Bank account"
+            accountNumber: sender.accountNumber
         },
         to: {
             name: recipient.accountHolder,
-            accountNumber: recipient.accountNumber,
-            accountType: recipient.accountType || "Bank account"
+            accountNumber: recipient.accountNumber
         },
         amount: formatCents(amountCents),
         currency: sender.currency
@@ -124,7 +133,6 @@ async function getMyAccount(req, res) {
                     balance: row.balance,
                     status: row.accountStatus,
                     openedAt: row.openedAt,
-                    accountType: row.accountType,
                     branchCode: row.branchCode,
                     branchName: row.branchName,
                     branchAddress: row.branchAddress
@@ -153,6 +161,105 @@ async function getRecentActivity(req, res) {
     }
 }
 
+async function getTransactionHistory(req, res) {
+    const validPeriods = ["daily", "monthly", "yearly"];
+    const period = req.query.period || "monthly";
+    if (!validPeriods.includes(period)) {
+        return res.status(400).json({
+            message: "Choose a daily, monthly, or yearly history period."
+        });
+    }
+
+    try {
+        const [rows] = await bankingQueries.getTransactionHistory(
+            db,
+            req.user.userId,
+            period
+        );
+        return res.json({
+            activity: rows.map((row) => ({
+                ...row,
+                entryId: String(row.entryId),
+                amount: row.amount === null ? null : String(row.amount)
+            }))
+        });
+    } catch (error) {
+        console.error("Unable to load transaction history:", error.message);
+        return res.status(500).json({ message: "Unable to load transaction history." });
+    }
+}
+
+async function getBeneficiaries(req, res) {
+    try {
+        const [rows] = await bankingQueries.getBeneficiaries(db, req.user.userId);
+        return res.json({
+            beneficiaries: rows.map((row) => ({
+                beneficiaryId: String(row.beneficiaryId),
+                accountNumber: row.accountNumber,
+                name: row.name,
+                accountHolderName: row.accountHolderName
+            }))
+        });
+    } catch (error) {
+        console.error("Unable to load beneficiaries:", error.message);
+        return res.status(500).json({ message: "Unable to load saved beneficiaries." });
+    }
+}
+
+async function addBeneficiary(req, res) {
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const accountNumber = typeof body.accountNumber === "string"
+        ? body.accountNumber.trim()
+        : "";
+    const nickname = typeof body.name === "string" ? body.name.trim() : "";
+
+    if (
+        accountNumber.length < 6 ||
+        accountNumber.length > 50 ||
+        !nickname ||
+        nickname.length > 100
+    ) {
+        return res.status(400).json({
+            message: "Enter a valid account number and beneficiary name."
+        });
+    }
+
+    try {
+        const recipientResult = await findRecipient(db, accountNumber);
+        if (recipientResult.error) {
+            return res.status(409).json({ message: recipientResult.error });
+        }
+        const recipient = recipientResult.recipient;
+        if (!recipient) {
+            return res.status(404).json({ message: "Account does not exist." });
+        }
+        if (String(recipient.userId) === String(req.user.userId)) {
+            return res.status(400).json({ message: "You cannot add your own account as a beneficiary." });
+        }
+        if (!accountIsTransferable(recipient)) {
+            return res.status(400).json({ message: "The recipient account is inactive or cannot receive transfers." });
+        }
+
+        const [result] = await bankingQueries.saveBeneficiary(
+            db,
+            req.user.userId,
+            recipient.accountId,
+            nickname
+        );
+        return res.status(201).json({
+            beneficiary: {
+                beneficiaryId: String(result.insertId || recipient.accountId),
+                accountNumber: recipient.accountNumber,
+                name: nickname,
+                accountHolderName: recipient.accountHolder
+            }
+        });
+    } catch (error) {
+        console.error("Unable to save beneficiary:", error.message);
+        return res.status(500).json({ message: "Unable to save this beneficiary." });
+    }
+}
+
 async function previewTransfer(req, res) {
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const accountNumber = typeof body.recipientAccountNumber === "string"
@@ -172,11 +279,11 @@ async function previewTransfer(req, res) {
             return res.status(409).json({ message: senderResult.error });
         }
 
-        const [recipients] = await bankingQueries.getRecipientByAccountNumber(
-            db,
-            accountNumber
-        );
-        const recipient = recipients[0];
+        const recipientResult = await findRecipient(db, accountNumber);
+        if (recipientResult.error) {
+            return res.status(409).json({ message: recipientResult.error });
+        }
+        const recipient = recipientResult.recipient;
         if (!recipient) {
             return res.status(404).json({ message: "Account does not exist." });
         }
@@ -204,6 +311,10 @@ async function sendTransfer(req, res) {
     const accountNumber = typeof body.recipientAccountNumber === "string"
         ? body.recipientAccountNumber.trim()
         : "";
+    if (body.saveBeneficiary !== undefined && typeof body.saveBeneficiary !== "boolean") {
+        return res.status(400).json({ message: "Invalid beneficiary save option." });
+    }
+    const shouldSaveBeneficiary = body.saveBeneficiary === true;
     const amountCents = parseAmount(body.amount);
     if (accountNumber.length < 6 || accountNumber.length > 50 || amountCents === null) {
         return res.status(400).json({
@@ -224,11 +335,13 @@ async function sendTransfer(req, res) {
             transactionStarted = false;
             return res.status(409).json({ message: senderResult.error });
         }
-        const [recipients] = await bankingQueries.getRecipientByAccountNumber(
-            connection,
-            accountNumber
-        );
-        const recipientBeforeLock = recipients[0];
+        const recipientResult = await findRecipient(connection, accountNumber);
+        if (recipientResult.error) {
+            await connection.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ message: recipientResult.error });
+        }
+        const recipientBeforeLock = recipientResult.recipient;
         if (!recipientBeforeLock) {
             await connection.rollback();
             transactionStarted = false;
@@ -316,6 +429,14 @@ async function sendTransfer(req, res) {
             amount,
             balanceAfter: formatCents(toCents(recipient.balance) + amountCents)
         });
+        if (shouldSaveBeneficiary) {
+            await bankingQueries.saveBeneficiary(
+                connection,
+                req.user.userId,
+                recipient.accountId,
+                null
+            );
+        }
 
         await connection.commit();
         transactionStarted = false;
@@ -325,7 +446,8 @@ async function sendTransfer(req, res) {
                 amount,
                 currency: sender.currency,
                 status: "COMPLETED",
-                createdAt: transactionRows[0].createdAt
+                createdAt: transactionRows[0].createdAt,
+                beneficiarySaved: shouldSaveBeneficiary
             }
         });
     } catch (error) {
@@ -346,6 +468,9 @@ async function sendTransfer(req, res) {
 module.exports = {
     getMyAccount,
     getRecentActivity,
+    getTransactionHistory,
+    getBeneficiaries,
+    addBeneficiary,
     previewTransfer,
     sendTransfer,
     parseAmount

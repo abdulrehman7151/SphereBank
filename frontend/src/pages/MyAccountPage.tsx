@@ -23,7 +23,6 @@ type BankAccount = {
   balance: string | null
   status: string | null
   openedAt: string | null
-  accountType: string | null
   branchCode: string | null
   branchName: string | null
   branchAddress: string | null
@@ -153,7 +152,7 @@ export default function MyAccountPage() {
                 <div className="my-bank-account-heading">
                   <div>
                     <p className="my-account-eyebrow">BANK ACCOUNT</p>
-                    <h2>{account.accountType || 'Personal account'}</h2>
+                    <h2>Bank account</h2>
                   </div>
                   <span className={`bank-account-status${account.status?.toUpperCase() === 'ACTIVE' ? ' active' : ''}`}>
                     {account.status || 'Status unavailable'}
@@ -180,7 +179,6 @@ export default function MyAccountPage() {
                     )}
                   </div>
                   <div><span>Currency</span><strong>{formatValue(account.currency)}</strong></div>
-                  <div><span>Account type</span><strong>{formatValue(account.accountType)}</strong></div>
                   <div><span>Account status</span><strong>{formatValue(account.status)}</strong></div>
                   <div><span>Opened</span><strong>{formatDate(account.openedAt)}</strong></div>
                   <div><span>Branch</span><strong>{formatValue(account.branchName)}</strong></div>

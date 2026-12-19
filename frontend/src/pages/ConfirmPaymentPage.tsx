@@ -7,6 +7,7 @@ type TransferRequest = {
   recipientAccountNumber: string
   amount: string
   reviewedAt: string
+  saveBeneficiary?: boolean
 }
 
 type PreviewResponse = { payment: PaymentDetails }
@@ -18,7 +19,8 @@ function isTransferRequest(value: unknown): value is TransferRequest {
   return (
     typeof request.recipientAccountNumber === 'string' &&
     typeof request.amount === 'string' &&
-    typeof request.reviewedAt === 'string'
+    typeof request.reviewedAt === 'string' &&
+    (request.saveBeneficiary === undefined || typeof request.saveBeneficiary === 'boolean')
   )
 }
 
@@ -41,6 +43,7 @@ export default function ConfirmPaymentPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<TransferResult | null>(null)
+  const [saveBeneficiary, setSaveBeneficiary] = useState(transferRequest?.saveBeneficiary ?? false)
 
   useEffect(() => {
     if (!transferRequest) return
@@ -85,6 +88,7 @@ export default function ConfirmPaymentPage() {
         body: JSON.stringify({
           recipientAccountNumber: transferRequest.recipientAccountNumber,
           amount: transferRequest.amount,
+          saveBeneficiary,
         }),
       })
       setResult(transfer)
@@ -125,6 +129,9 @@ export default function ConfirmPaymentPage() {
               <p className="payment-lede">
                 {formatPaymentAmount(result.amount, result.currency)} sent to {payment?.to.name}.
               </p>
+              {result.beneficiarySaved && (
+                <p className="payment-status" role="status">Recipient saved to your beneficiaries.</p>
+              )}
               <div className="payment-reference">
                 <span>Reference number</span><strong>{result.referenceNumber}</strong>
                 <span>Sent at</span><strong>{formatTime(result.createdAt)}</strong>
@@ -153,14 +160,12 @@ export default function ConfirmPaymentPage() {
                     <section>
                       <p className="payment-section-label">FROM</p>
                       <h2>{payment.from.name}</h2>
-                      <p>{payment.from.accountType}</p>
                       <div className="payment-account-number">{payment.from.accountNumber}</div>
                     </section>
                     <div className="payment-direction" aria-hidden="true">↓</div>
                     <section>
                       <p className="payment-section-label">TO</p>
                       <h2>{payment.to.name}</h2>
-                      <p>{payment.to.accountType}</p>
                       <div className="payment-account-number">{payment.to.accountNumber}</div>
                     </section>
                   </div>
@@ -170,6 +175,17 @@ export default function ConfirmPaymentPage() {
                     <div><span>Currency</span><strong>{payment.currency}</strong></div>
                     <div><span>Confirmation time</span><strong>{formatTime(transferRequest.reviewedAt)}</strong></div>
                   </div>
+                  <label className="save-beneficiary-option">
+                    <input
+                      type="checkbox"
+                      checked={saveBeneficiary}
+                      onChange={(event) => setSaveBeneficiary(event.target.checked)}
+                    />
+                    <span>
+                      <strong>Save this recipient</strong>
+                      <small>Add {payment.to.name} to your beneficiaries for next time.</small>
+                    </span>
+                  </label>
                 </>
               )}
 

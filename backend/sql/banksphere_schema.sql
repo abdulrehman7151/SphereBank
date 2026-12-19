@@ -66,36 +66,28 @@ CREATE TABLE IF NOT EXISTS employees (
     FOREIGN KEY (branch_id) REFERENCES branches(branch_id)
 );
 
-CREATE TABLE IF NOT EXISTS beneficiaries (
-    beneficiary_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id BIGINT,
-    beneficiary_account_id BIGINT,
-    nickname VARCHAR(100),
-    created_at DATETIME,
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
-);
-
-CREATE TABLE IF NOT EXISTS account_types (
-    account_type_id INT PRIMARY KEY,
-    type_code VARCHAR(30),
-    type_name VARCHAR(100),
-    interest_rate_pa DECIMAL(8, 3),
-    daily_limit DECIMAL(18, 2)
-);
-
 CREATE TABLE IF NOT EXISTS accounts (
     account_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     account_number VARCHAR(50) UNIQUE,
     user_id BIGINT UNIQUE,
     branch_id INT,
-    account_type_id INT,
     currency CHAR(3),
     current_balance DECIMAL(18, 2),
     status VARCHAR(50),
     opened_at DATETIME,
     FOREIGN KEY (user_id) REFERENCES users(user_id),
-    FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
-    FOREIGN KEY (account_type_id) REFERENCES account_types(account_type_id)
+    FOREIGN KEY (branch_id) REFERENCES branches(branch_id)
+);
+
+CREATE TABLE IF NOT EXISTS beneficiaries (
+    beneficiary_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT,
+    beneficiary_account_id BIGINT NOT NULL,
+    nickname VARCHAR(100),
+    created_at DATETIME,
+    UNIQUE KEY uq_beneficiary_user_account (user_id, beneficiary_account_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    FOREIGN KEY (beneficiary_account_id) REFERENCES accounts(account_id)
 );
 
 CREATE TABLE IF NOT EXISTS transactions (

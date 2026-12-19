@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("../config/db");
 const authQueries = require("../queries/authQueries");
+const { compactPhoneNumber, normalizePhoneNumber } = require("../utils/phoneNumbers");
 
 function createToken(user) {
     return jwt.sign(
@@ -50,12 +51,13 @@ async function signup(req, res) {
         const normalizedName = name.trim();
         const normalizedFatherName = fatherName.trim();
         const normalizedEmail = email.trim().toLowerCase();
-        const normalizedPhoneNumber = phoneNumber.trim().replace(/[\s().-]/g, "");
-        if (!/^\+?\d{7,15}$/.test(normalizedPhoneNumber)) {
+        const compactPhone = compactPhoneNumber(phoneNumber);
+        if (!/^\+?\d{7,15}$/.test(compactPhone)) {
             return res.status(400).json({
                 message: "Enter a valid phone number with 7 to 15 digits."
             });
         }
+        const normalizedPhoneNumber = normalizePhoneNumber(phoneNumber);
 
         const passwordHash = await bcrypt.hash(password, 12);
         connection = await db.getConnection();

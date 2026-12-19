@@ -6,12 +6,10 @@ export interface PaymentDetails {
   from: {
     name: string
     accountNumber: string
-    accountType: string
   }
   to: {
     name: string
     accountNumber: string
-    accountType: string
   }
   amount: string
   currency: string
@@ -23,6 +21,7 @@ export interface TransferResult {
   currency: string
   status: string
   createdAt: string
+  beneficiarySaved?: boolean
 }
 
 export async function bankingRequest<T>(

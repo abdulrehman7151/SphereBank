@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { clearAuthSession } from './authApi'
 import ConfirmPaymentPage from './pages/ConfirmPaymentPage'
 import DashboardPage from './pages/DashboardPage'
+import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/loginPage'
 import MyAccountPage from './pages/MyAccountPage'
 import SignupPage from './pages/signupPage'
@@ -85,6 +86,7 @@ function App() {
         <Route path="/singup" element={<SignupPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/dashboard" element={<ProtectedPage><DashboardPage /></ProtectedPage>} />
+        <Route path="/history" element={<ProtectedPage><HistoryPage /></ProtectedPage>} />
         <Route path="/transfer" element={<ProtectedPage><TransferPage /></ProtectedPage>} />
         <Route path="/confirm-payment" element={<ProtectedPage><ConfirmPaymentPage /></ProtectedPage>} />
         <Route path="/my-account" element={<ProtectedPage><MyAccountPage /></ProtectedPage>} />

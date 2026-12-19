@@ -24,6 +24,9 @@ require.cache[dbPath] = {
 const {
     getMyAccount,
     getRecentActivity,
+    getTransactionHistory,
+    getBeneficiaries,
+    addBeneficiary,
     previewTransfer,
     sendTransfer
 } = require("../controllers/bankingController");
@@ -51,8 +54,7 @@ const sender = {
     status: "ACTIVE",
     userId: "1",
     accountHolder: "Sender Person",
-    userStatus: "ACTIVE",
-    accountType: "Checking"
+    userStatus: "ACTIVE"
 };
 
 const recipient = {
@@ -63,14 +65,19 @@ const recipient = {
     status: "ACTIVE",
     userId: "2",
     accountHolder: "Recipient Person",
-    userStatus: "ACTIVE",
-    accountType: "Checking"
+    userStatus: "ACTIVE"
 };
 
-function configureTransferQueries({ recipientFound = true, entries = [] } = {}) {
+function configureTransferQueries({
+    recipientFound = true,
+    entries = [],
+    beneficiaries = [],
+    recipientMatches = null
+} = {}) {
     queryHandler = async (sql, values) => {
         if (sql.includes("WHERE a.user_id = ?")) return [[sender], []];
-        if (sql.includes("WHERE a.account_number = ?")) {
+        if (sql.includes("WHERE a.account_number IN (")) {
+            if (recipientMatches) return [recipientMatches, []];
             return [recipientFound ? [recipient] : [], []];
         }
         if (sql.includes("WHERE a.account_id IN")) return [[sender, recipient], []];
@@ -82,6 +89,10 @@ function configureTransferQueries({ recipientFound = true, entries = [] } = {}) 
         if (sql.includes("INSERT INTO transaction_entries")) {
             entries.push(values);
             return [{ affectedRows: 1 }, []];
+        }
+        if (sql.includes("INSERT INTO beneficiaries")) {
+            beneficiaries.push(values);
+            return [{ insertId: "6", affectedRows: 1 }, []];
         }
         throw new Error(`Unexpected SQL in test: ${sql}`);
     };
@@ -105,7 +116,6 @@ test("my-account returns the authenticated user's profile and linked account", a
         balance: "1250.00",
         accountStatus: "ACTIVE",
         openedAt: new Date("2026-01-02T00:00:00.000Z"),
-        accountType: "Checking",
         branchCode: "001",
         branchName: "Main Branch",
         branchAddress: "1 Main Street"
@@ -113,6 +123,7 @@ test("my-account returns the authenticated user's profile and linked account", a
     queryHandler = async (sql, values) => {
         assert.equal(typeof sql, "string");
         assert.match(sql, /FROM users u/);
+        assert.doesNotMatch(sql, /account_types|account_type_id/);
         assert.deepEqual(values, ["42"]);
         return [[accountRow], []];
     };
@@ -124,6 +135,7 @@ test("my-account returns the authenticated user's profile and linked account", a
     assert.equal(res.body.profile.name, "Account Holder");
     assert.equal(res.body.account.accountNumber, "BS-ACCOUNT-0088");
     assert.equal(res.body.account.balance, "1250.00");
+    assert.equal("accountType" in res.body.account, false);
 });
 
 test("recent activity returns ledger rows for the authenticated user", async () => {
@@ -153,6 +165,99 @@ test("recent activity returns ledger rows for the authenticated user", async () 
     assert.equal(res.body.activity[0].entryId, "51");
     assert.equal(res.body.activity[0].amount, "20.00");
     assert.equal(res.body.activity[0].counterpartyName, "Recipient Person");
+});
+
+for (const [period, dateFilter] of [
+    ["daily", /tx\.created_at >= CURRENT_DATE/],
+    ["monthly", /DATE_FORMAT\(CURRENT_DATE, '%Y-%m-01'\)/],
+    ["yearly", /MAKEDATE\(YEAR\(CURRENT_DATE\), 1\)/]
+]) {
+    test(`transaction history filters the authenticated user's entries by ${period}`, async () => {
+        queryHandler = async (sql, values) => {
+            assert.match(sql, /FROM transaction_entries te/);
+            assert.match(sql, /WHERE a\.user_id = \?/);
+            assert.match(sql, dateFilter);
+            assert.doesNotMatch(sql, /LIMIT 8/);
+            assert.deepEqual(values, ["42"]);
+            return [[{
+                entryId: 52,
+                amount: "12.50"
+            }], []];
+        };
+        const res = response();
+
+        await getTransactionHistory({
+            user: { userId: "42" },
+            query: { period }
+        }, res);
+
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.activity[0].entryId, "52");
+        assert.equal(res.body.activity[0].amount, "12.50");
+    });
+}
+
+test("transaction history rejects unsupported periods", async () => {
+    queryHandler = async () => {
+        throw new Error("The database should not be queried.");
+    };
+    const res = response();
+
+    await getTransactionHistory({
+        user: { userId: "42" },
+        query: { period: "weekly" }
+    }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /daily, monthly, or yearly/);
+});
+
+test("beneficiaries only returns recipients saved by the authenticated user", async () => {
+    queryHandler = async (sql, values) => {
+        assert.match(sql, /FROM beneficiaries b/);
+        assert.match(sql, /WHERE b\.user_id = \?/);
+        assert.deepEqual(values, ["42"]);
+        return [[{
+            beneficiaryId: "4",
+            accountNumber: "BS-RECIPIENT-5678",
+            name: "Recipient Person",
+            accountHolderName: "Recipient Person"
+        }], []];
+    };
+    const res = response();
+
+    await getBeneficiaries({ user: { userId: "42" } }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.beneficiaries, [{
+        beneficiaryId: "4",
+        accountNumber: "BS-RECIPIENT-5678",
+        name: "Recipient Person",
+        accountHolderName: "Recipient Person"
+    }]);
+});
+
+test("new beneficiary saves the custom label against a verified account", async () => {
+    const savedBeneficiaries = [];
+    configureTransferQueries({ beneficiaries: savedBeneficiaries });
+    const res = response();
+
+    await addBeneficiary(
+        {
+            user: { userId: "1" },
+            body: {
+                accountNumber: recipient.accountNumber,
+                name: "Family account"
+            }
+        },
+        res
+    );
+
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.beneficiary.accountNumber, recipient.accountNumber);
+    assert.equal(res.body.beneficiary.name, "Family account");
+    assert.equal(res.body.beneficiary.accountHolderName, recipient.accountHolder);
+    assert.deepEqual(savedBeneficiaries, [["1", recipient.accountId, "Family account"]]);
 });
 
 test("preview reports a clear not-found error for unknown account numbers", async () => {
@@ -190,6 +295,29 @@ test("preview returns canonical from and to details for a valid account", async 
     assert.equal(res.body.payment.to.accountNumber, recipient.accountNumber);
     assert.equal(res.body.payment.amount, "20.00");
     assert.equal(res.body.payment.currency, "PKR");
+    assert.equal("accountType" in res.body.payment.from, false);
+    assert.equal("accountType" in res.body.payment.to, false);
+});
+
+test("preview rejects ambiguous accounts matching alternate mobile formats", async () => {
+    configureTransferQueries({
+        recipientMatches: [
+            recipient,
+            { ...recipient, accountId: "21", accountNumber: "03001234567" }
+        ]
+    });
+    const res = response();
+
+    await previewTransfer(
+        {
+            user: { userId: "1" },
+            body: { recipientAccountNumber: "+923001234567", amount: "20.00" }
+        },
+        res
+    );
+
+    assert.equal(res.statusCode, 409);
+    assert.match(res.body.message, /More than one account matches/);
 });
 
 test("send posts one double-entry transfer and reports the database time", async () => {
@@ -221,4 +349,32 @@ test("send posts one double-entry transfer and reports the database time", async
     assert.equal(entries[1][2], "CREDIT");
     assert.equal(committed, true);
     assert.equal(rolledBack, false);
+});
+
+test("send saves the recipient as a beneficiary in the transfer transaction", async () => {
+    const entries = [];
+    const beneficiaries = [];
+    let committed = false;
+    connection.commit = async () => {
+        committed = true;
+    };
+    configureTransferQueries({ entries, beneficiaries });
+    const res = response();
+
+    await sendTransfer(
+        {
+            user: { userId: "1" },
+            body: {
+                recipientAccountNumber: recipient.accountNumber,
+                amount: "20.00",
+                saveBeneficiary: true
+            }
+        },
+        res
+    );
+
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.transfer.beneficiarySaved, true);
+    assert.deepEqual(beneficiaries, [["1", recipient.accountId, null]]);
+    assert.equal(committed, true);
 });

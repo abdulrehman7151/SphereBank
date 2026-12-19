@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { bankingRequest, formatPaymentAmount } from '../bankingApi'
 import './dashboardPage.css'
 
-type Action = 'transfer' | 'deposit' | 'pay' | 'card' | 'statement' | 'help' | 'settings' | 'notifications' | null
+type Action = 'transfer' | 'deposit' | 'pay' | 'statement' | 'help' | 'settings' | 'notifications' | null
 
 type DashboardUser = {
   name?: string
@@ -15,7 +15,6 @@ type DashboardAccount = {
   currency: string | null
   balance: string | null
   status: string | null
-  accountType: string | null
 }
 
 type DashboardAccountResponse = {
@@ -60,11 +59,6 @@ const actionDetails: Record<Exclude<Action, null>, { title: string; description:
     description: 'Manage a bill payment. Payments are unavailable in this demo.',
     button: 'Review payment',
   },
-  card: {
-    title: 'Manage your card',
-    description: 'Card controls will be available when your account is connected.',
-    button: 'Save changes',
-  },
   statement: {
     title: 'Download statement',
     description: 'Statements will be available once this dashboard is connected to your account.',
@@ -104,7 +98,6 @@ function Icon({ name }: { name: string }) {
     wallet: <><rect x="3" y="5" width="18" height="15" rx="2.5" /><path d="M3 9h18M16 15h.01" /><path d="M6 5V4a2 2 0 0 1 2-2h10" /></>,
     arrow: <><path d="M7 17 17 7M7 7h10v10" /></>,
     receipt: <><path d="M5 3h14v18l-3-2-4 2-4-2-3 2z" /><path d="M8 8h8M8 12h8M8 16h4" /></>,
-    card: <><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M3 10h18M7 15h3" /></>,
     help: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.4-1.8 3M12 17h.01" /></>,
     settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" transform="translate(-1 -1)" /></>,
     bell: <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
@@ -243,8 +236,10 @@ export default function DashboardPage() {
           <button className="nav-item" onClick={() => navigate('/my-account')}><Icon name="wallet" /><span>My account</span></button>
           <button className="nav-item" onClick={() => navigate('/transfer')}><Icon name="arrow" /><span>Transfers</span></button>
           <button className="nav-item" onClick={() => openAction('pay')}><Icon name="receipt" /><span>Bill payments</span></button>
-          <button className="nav-item" onClick={() => jumpTo('cards')}><Icon name="card" /><span>My cards</span></button>
-          <button className="nav-item" onClick={() => jumpTo('activity')}><Icon name="receipt" /><span>Activity</span></button>
+          <button className="nav-item" onClick={() => navigate('/history')}><Icon name="receipt" /><span>Transaction history</span></button>
+          <button className="nav-item" onClick={() => navigate('/loans')}>
+            <Icon name="wallet" /><span>Loans</span>
+          </button>
         </nav>
 
         <p className="sidebar-label support-label">SUPPORT</p>
@@ -317,7 +312,7 @@ export default function DashboardPage() {
                 <div className="account-row">
                   <div className="account-icon checking"><Icon name="wallet" /></div>
                   <div className="account-details">
-                    <strong>{account.accountType || 'Bank account'}</strong>
+                    <strong>Bank account</strong>
                     <small>{maskedAccountNumber} · {account.status || 'Status unavailable'}</small>
                   </div>
                   <div className="account-balance">
@@ -340,7 +335,6 @@ export default function DashboardPage() {
               <button className="quick-action" onClick={() => navigate('/transfer')}><span className="quick-icon transfer-icon"><Icon name="arrow" /></span><span><strong>Transfer money</strong><small>Send to anyone</small></span><Icon name="chevron" /></button>
               <button className="quick-action" onClick={() => openAction('deposit')}><span className="quick-icon add-icon"><Icon name="plus" /></span><span><strong>Add money</strong><small>Top up your balance</small></span><Icon name="chevron" /></button>
               <button className="quick-action" onClick={() => openAction('pay')}><span className="quick-icon pay-icon"><Icon name="receipt" /></span><span><strong>Pay a bill</strong><small>Manage your bills</small></span><Icon name="chevron" /></button>
-              <button className="quick-action" onClick={() => openAction('card')}><span className="quick-icon card-icon"><Icon name="card" /></span><span><strong>Manage cards</strong><small>Controls &amp; settings</small></span><Icon name="chevron" /></button>
             </div>
           </section>
 
@@ -348,7 +342,7 @@ export default function DashboardPage() {
             <article className="activity-card" id="activity">
               <div className="section-heading">
                 <div><h2>Recent activity</h2><p>Your latest account transactions</p></div>
-                <button className="text-button" onClick={() => jumpTo('activity')}>View all <Icon name="chevron" /></button>
+                <button className="text-button" onClick={() => navigate('/history')}>View all <Icon name="chevron" /></button>
               </div>
               <div className="transaction-list">
                 {activityLoading ? (
@@ -387,7 +381,7 @@ export default function DashboardPage() {
             <article className="spending-card">
               <div className="section-heading">
                 <div><h2>Spending overview</h2><p>This month</p></div>
-                <button className="period-button" onClick={() => openAction('card')}>Monthly⌄</button>
+                <span className="period-button">Monthly</span>
               </div>
               <div className="spending-total">$2,180<span>.42</span></div>
               <p className="spending-caption"><span>↘ 8.2%</span> less than last month</p>
@@ -398,11 +392,6 @@ export default function DashboardPage() {
             </article>
           </section>
 
-          <section className="card-strip" id="cards">
-            <div className="card-strip-copy"><span className="eyebrow">YOUR CARDS</span><h2>Stay in control of your cards</h2><p>Manage your cards and spending preferences.</p></div>
-            <div className="mini-bank-card"><span>banksphere</span><span className="mini-chip" /><strong>•••• &nbsp;•••• &nbsp;•••• &nbsp;4832</strong><small>{firstName.toUpperCase()}</small></div>
-            <button className="outline-button card-manage" onClick={() => openAction('card')}>Manage cards <Icon name="chevron" /></button>
-          </section>
           <footer className="dashboard-footer">© 2026 BankSphere <span>Preview dashboard · Sample data</span></footer>
         </div>
       </main>
@@ -420,7 +409,6 @@ export default function DashboardPage() {
               {action === 'transfer' && <label>Recipient<input placeholder="Name or account number" /></label>}
               {action === 'pay' && <label>Bill provider<input placeholder="Search a provider" /></label>}
               {(action === 'transfer' || action === 'deposit' || action === 'pay') && <label>Amount<input type="number" min="0.01" step="0.01" placeholder="$ 0.00" /></label>}
-              {action === 'card' && <div className="drawer-card-summary"><span className="account-icon checking"><Icon name="card" /></span><div><strong>Everyday Checking</strong><small>Card ending in 4832</small></div></div>}
               <div className="drawer-notice" role="status">Preview only: this action is not connected to a bank account.</div>
               {notice && <div className="drawer-notice" role="status">{notice}</div>}
               <button className="drawer-submit" type="submit">{actionDetails[action].button}</button>

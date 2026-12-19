@@ -4,6 +4,7 @@ import { clearAuthSession } from './authApi'
 import ConfirmPaymentPage from './pages/ConfirmPaymentPage'
 import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
+import LoanPage from './pages/LoanPage'
 import LoginPage from './pages/loginPage'
 import MyAccountPage from './pages/MyAccountPage'
 import SignupPage from './pages/signupPage'
@@ -87,6 +88,7 @@ function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/dashboard" element={<ProtectedPage><DashboardPage /></ProtectedPage>} />
         <Route path="/history" element={<ProtectedPage><HistoryPage /></ProtectedPage>} />
+        <Route path="/loans" element={<ProtectedPage><LoanPage /></ProtectedPage>} />
         <Route path="/transfer" element={<ProtectedPage><TransferPage /></ProtectedPage>} />
         <Route path="/confirm-payment" element={<ProtectedPage><ConfirmPaymentPage /></ProtectedPage>} />
         <Route path="/my-account" element={<ProtectedPage><MyAccountPage /></ProtectedPage>} />

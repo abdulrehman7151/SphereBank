@@ -131,21 +131,13 @@ CREATE TABLE IF NOT EXISTS loans (
     approved_by_employee_id BIGINT,
     loan_type VARCHAR(100),
     principal_amount DECIMAL(18, 2),
-    term_months INT,
+    interest_rate DECIMAL(5, 2) NOT NULL DEFAULT 2.50,
     status VARCHAR(50),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_at DATETIME,
+    paid_at DATETIME,
     FOREIGN KEY (user_id) REFERENCES users(user_id),
     FOREIGN KEY (approved_by_employee_id) REFERENCES employees(employee_id)
-);
-
-CREATE TABLE IF NOT EXISTS loan_repayments (
-    repayment_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    loan_id BIGINT,
-    installment_number INT,
-    due_date DATE,
-    amount_due DECIMAL(18, 2),
-    status VARCHAR(50),
-    paid_at DATETIME,
-    FOREIGN KEY (loan_id) REFERENCES loans(loan_id)
 );
 
 CREATE TABLE IF NOT EXISTS disputes (

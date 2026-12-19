@@ -237,6 +237,9 @@ export default function DashboardPage() {
           <button className="nav-item" onClick={() => navigate('/transfer')}><Icon name="arrow" /><span>Transfers</span></button>
           <button className="nav-item" onClick={() => openAction('pay')}><Icon name="receipt" /><span>Bill payments</span></button>
           <button className="nav-item" onClick={() => navigate('/history')}><Icon name="receipt" /><span>Transaction history</span></button>
+          <button className="nav-item" onClick={() => navigate('/loans')}>
+            <Icon name="wallet" /><span>Loans</span>
+          </button>
         </nav>
 
         <p className="sidebar-label support-label">SUPPORT</p>

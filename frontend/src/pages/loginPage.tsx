@@ -22,7 +22,15 @@ export default function LoginPage() {
         password: String(form.get('password')),
       })
       saveAuthSession(result.token, result.user)
-      navigate('/dashboard', { replace: true })
+      const role = typeof result.user?.role === 'string'
+        ? result.user.role.toLowerCase()
+        : 'user'
+      navigate(
+        role === 'admin' ? '/ops-console'
+          : role === 'employee' ? '/employee-dashboard'
+            : '/dashboard',
+        { replace: true },
+      )
     } catch (requestError) {
       setMessage(
         requestError instanceof Error ? requestError.message : 'Unable to log in.',
